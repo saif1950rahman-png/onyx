@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ONYX Admin — Management Console</title>
+<!-- No indexing by search engines -->
+<meta name="robots" content="noindex, nofollow"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,300;0,400;0,500;1,300&family=Outfit:wght@200;300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#070503;--ink2:#0F0A07;--bark:#1A1109;--umber:#3B2212;--bronze:#7A4A25;
+  --amber:#C07B3A;--gold:#D4A45A;--wheat:#E8C887;--cream:#F3ECD8;
+  --muted:rgba(243,236,216,0.45);--border:rgba(212,164,90,0.15);--border2:rgba(212,164,90,0.07);
+  --green:#7ebd7e;--red:#e07070;--sidebar:220px;
+  --fD:'Cormorant',serif;--fB:'Outfit',sans-serif;
+  --ease:cubic-bezier(0.76,0,0.24,1);--ease2:cubic-bezier(0.16,1,0.3,1);
+}
+html{font-size:16px}
+body{background:var(--ink);color:var(--cream);font-family:var(--fB);font-weight:300;line-height:1;min-height:100vh}
+
+/* ── LOGIN SCREEN ──────────────────────────── */
+#loginScreen{position:fixed;inset:0;z-index:100;background:var(--ink);display:flex;align-items:center;justify-content:center;padding:24px}
+#loginScreen.hidden{display:none}
+.login-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 60% at 50% 40%,rgba(60,30,10,.35),transparent)}
+.login-lines{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ll{position:absolute;width:1px;background:linear-gradient(to bottom,transparent,rgba(212,164,90,.05),transparent);height:100%}
+.ll:nth-child(1){left:25%}.ll:nth-child(2){left:50%}.ll:nth-child(3){left:75%}
+.login-card{position:relative;z-index:1;width:100%;max-width:440px;background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:6px;padding:60px 52px;text-align:center}
+@media(max-width:500px){.login-card{padding:40px 24px}}
+.lc-logo{font-family:var(--fD);font-size:1.8rem;font-weight:400;letter-spacing:.25em;text-transform:uppercase;color:var(--cream);margin-bottom:4px}
+.lc-logo span{color:var(--gold)}
+.lc-sub{font-size:.6rem;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);opacity:.5;margin-bottom:48px;display:block}
+.lc-label{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);opacity:.6;display:block;text-align:left;margin-bottom:8px}
+.lc-input{width:100%;padding:14px 16px;background:rgba(255,255,255,.04);border:1px solid rgba(243,236,216,.08);border-radius:3px;color:var(--cream);font-family:var(--fB);font-size:.9rem;font-weight:300;outline:none;transition:border-color .3s,background .3s;-webkit-appearance:none;margin-bottom:14px;display:block}
+.lc-input::placeholder{color:rgba(243,236,216,.25)}
+.lc-input:focus{border-color:rgba(212,164,90,.4);background:rgba(212,164,90,.04)}
+.lc-btn{width:100%;padding:16px;background:var(--gold);border:none;color:var(--ink);font-family:var(--fB);font-size:.7rem;font-weight:500;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;border-radius:2px;margin-top:8px;transition:background .3s;position:relative;overflow:hidden}
+.lc-btn::before{content:'';position:absolute;inset:0;background:var(--amber);transform:scaleX(0);transform-origin:left;transition:transform .4s var(--ease)}
+.lc-btn span{position:relative;z-index:1}
+.lc-btn:hover::before{transform:scaleX(1)}
+.lc-err{font-size:.78rem;color:var(--red);margin-top:14px;min-height:18px}
+.lc-hint{font-size:.65rem;color:var(--muted);opacity:.3;margin-top:12px}
+.lc-site{font-size:.68rem;color:var(--muted);opacity:.35;margin-top:16px;cursor:pointer;text-decoration:none;display:block;transition:opacity .2s}
+.lc-site:hover{opacity:.7}
+.lc-divider{width:1px;height:48px;background:linear-gradient(to bottom,transparent,var(--gold),transparent);margin:0 auto 32px;opacity:.4}
+
+/* ── DASHBOARD LAYOUT ──────────────────────── */
+#dashboard{display:none;min-height:100vh}
+#dashboard.open{display:flex}
+.sidebar{width:var(--sidebar);flex-shrink:0;background:rgba(0,0,0,.5);border-right:1px solid var(--border2);display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;overflow-y:auto}
+.main{flex:1;margin-left:var(--sidebar);min-height:100vh;background:var(--ink2)}
+@media(max-width:800px){
+  .sidebar{width:100%;height:auto;position:relative;flex-direction:row;align-items:center;overflow-x:auto;border-right:none;border-bottom:1px solid var(--border2)}
+  .main{margin-left:0}
+  .sb-logo{display:none}
+  .sb-nav{flex-direction:row;padding:8px;gap:2px;flex-wrap:nowrap}
+  .sb-bottom{display:none}
+}
+.sb-logo{padding:28px 20px 24px;border-bottom:1px solid var(--border2)}
+.sb-brand{font-family:var(--fD);font-size:1.15rem;font-weight:400;letter-spacing:.18em;text-transform:uppercase;color:var(--cream)}
+.sb-brand span{color:var(--gold)}
+.sb-badge{font-size:.55rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);opacity:.4;margin-top:3px;display:block}
+.sb-nav{list-style:none;flex:1;padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.sbn{padding:10px 14px;border-radius:4px;cursor:pointer;font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:10px;transition:all .2s;opacity:.6;white-space:nowrap}
+.sbn:hover,.sbn.on{background:rgba(212,164,90,.08);opacity:1;color:var(--cream)}
+.sbn.on{color:var(--gold)}
+.sbn-icon{font-size:.95rem;width:18px;text-align:center;flex-shrink:0}
+.sb-bottom{padding:12px 8px;border-top:1px solid var(--border2)}
+.sb-out{width:100%;padding:10px 14px;border-radius:4px;background:none;border:none;color:var(--muted);font-family:var(--fB);font-size:.75rem;cursor:pointer;text-align:left;opacity:.4;transition:opacity .2s,color .2s;display:flex;align-items:center;gap:10px}
+.sb-out:hover{opacity:1;color:var(--red)}
+.sb-site{width:100%;padding:10px 14px;border-radius:4px;background:none;border:1px solid var(--border2);color:var(--muted);font-family:var(--fB);font-size:.75rem;cursor:pointer;text-align:center;opacity:.5;transition:all .2s;margin-bottom:8px;letter-spacing:.08em;text-decoration:none;display:block}
+.sb-site:hover{opacity:1;border-color:var(--gold);color:var(--gold)}
+
+/* ── MAIN CONTENT ──────────────────────────── */
+.main-inner{padding:40px}
+@media(max-width:700px){.main-inner{padding:20px 16px}}
+.page{display:none}.page.on{display:block}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:36px;flex-wrap:wrap;gap:16px}
+.ph-title{font-family:var(--fD);font-size:2.2rem;font-weight:300;color:var(--cream);line-height:1}
+.ph-sub{font-size:.75rem;color:var(--muted);opacity:.5;margin-top:6px;letter-spacing:.04em}
+
+/* ── STAT CARDS ────────────────────────────── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+@media(max-width:1000px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:500px){.stats-grid{grid-template-columns:1fr 1fr}}
+.sc{background:rgba(255,255,255,.02);border:1px solid var(--border2);border-radius:6px;padding:22px;transition:border-color .3s}
+.sc:hover{border-color:var(--border)}
+.sc-label{font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);opacity:.5;margin-bottom:10px}
+.sc-val{font-family:var(--fD);font-size:2rem;color:var(--cream);line-height:1}
+.sc-ch{font-size:.72rem;margin-top:6px}
+.sc-ch.up{color:var(--green)}.sc-ch.gold{color:var(--gold)}
+
+/* ── TABLES ────────────────────────────────── */
+.table-wrap{background:rgba(255,255,255,.015);border:1px solid var(--border2);border-radius:6px;overflow:hidden;margin-bottom:24px}
+.tw-head{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid var(--border2);flex-wrap:wrap;gap:12px}
+.tw-title{font-size:.85rem;color:var(--cream);font-weight:400}
+.tscroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);opacity:.4;padding:12px 20px;text-align:left;font-weight:300;border-bottom:1px solid var(--border2);white-space:nowrap}
+td{padding:14px 20px;font-size:.82rem;color:var(--muted);border-bottom:1px solid rgba(255,255,255,.025);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.015);color:var(--cream)}
+.sb-badge-s{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.sp{background:rgba(212,164,90,.12);color:var(--gold)}
+.sc2{background:rgba(126,189,126,.12);color:var(--green)}
+.sx{background:rgba(224,112,112,.1);color:var(--red)}
+.ab{padding:5px 12px;border-radius:2px;font-size:.62rem;letter-spacing:.1em;font-weight:500;cursor:pointer;border:1px solid;background:transparent;font-family:var(--fB);transition:background .2s;white-space:nowrap}
+.ac{border-color:var(--green);color:var(--green)}.ac:hover{background:rgba(126,189,126,.1)}
+.ax{border-color:var(--red);color:var(--red)}.ax:hover{background:rgba(224,112,112,.08)}
+.ae{border-color:rgba(212,164,90,.4);color:var(--gold)}.ae:hover{background:rgba(212,164,90,.08)}
+.ad{border-color:rgba(224,112,112,.35);color:var(--red)}.ad:hover{background:rgba(224,112,112,.08)}
+
+/* ── FORM SECTIONS ─────────────────────────── */
+.fs{background:rgba(255,255,255,.015);border:1px solid var(--border2);border-radius:6px;padding:28px 32px;margin-bottom:20px}
+@media(max-width:600px){.fs{padding:20px 16px}}
+.fs-title{font-size:.82rem;color:var(--cream);font-weight:400;margin-bottom:22px;display:flex;align-items:center;gap:10px}
+.fs-title span{font-size:1rem}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}}
+.fg{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.fg.full{grid-column:1/-1}
+label{font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);opacity:.65}
+input,select,textarea{background:rgba(255,255,255,.04);border:1px solid rgba(243,236,216,.08);border-radius:2px;padding:12px 14px;font-family:var(--fB);font-size:.85rem;font-weight:300;color:var(--cream);outline:none;transition:border-color .3s,background .3s;width:100%;-webkit-appearance:none}
+input::placeholder,textarea::placeholder{color:rgba(243,236,216,.25)}
+input:focus,select:focus,textarea:focus{border-color:rgba(212,164,90,.4);background:rgba(212,164,90,.04)}
+select option{background:var(--umber);color:var(--cream)}
+textarea{resize:vertical;min-height:80px}
+.save-btn{padding:11px 28px;background:var(--gold);border:none;color:var(--ink);font-family:var(--fB);font-size:.65rem;font-weight:500;letter-spacing:.15em;text-transform:uppercase;border-radius:2px;cursor:pointer;margin-top:4px;transition:background .3s}
+.save-btn:hover{background:var(--amber)}
+.add-btn{padding:11px 24px;background:transparent;border:1px solid var(--border);color:var(--gold);font-family:var(--fB);font-size:.65rem;font-weight:500;letter-spacing:.15em;text-transform:uppercase;border-radius:2px;cursor:pointer;transition:all .3s}
+.add-btn:hover{background:rgba(212,164,90,.08);border-color:var(--gold)}
+
+/* ── MENU ITEMS LIST ───────────────────────── */
+.mlist{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.mi{display:flex;align-items:center;gap:14px;padding:14px 18px;background:rgba(0,0,0,.25);border:1px solid var(--border2);border-radius:4px;transition:border-color .3s}
+.mi:hover{border-color:var(--border)}
+.mi-icon{font-size:1.3rem;flex-shrink:0;width:36px;text-align:center}
+.mi-info{flex:1;min-width:0}
+.mi-name{font-size:.88rem;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi-cat{font-size:.62rem;color:var(--gold);opacity:.65;margin-top:3px;letter-spacing:.1em;text-transform:uppercase}
+.mi-price{font-family:var(--fD);font-size:1.05rem;color:var(--wheat);flex-shrink:0;margin:0 12px}
+
+/* ── GALLERY GRID ──────────────────────────── */
+.upload-zone{border:2px dashed rgba(212,164,90,.18);border-radius:6px;padding:40px;text-align:center;cursor:pointer;transition:all .3s;margin-bottom:16px}
+.upload-zone:hover{border-color:rgba(212,164,90,.45);background:rgba(212,164,90,.03)}
+.uz-icon{font-size:2rem;margin-bottom:10px}
+.uz-t{font-size:.82rem;color:var(--muted);opacity:.6;line-height:1.6}
+.gal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:700px){.gal-grid{grid-template-columns:1fr 1fr}}
+.gi{aspect-ratio:1;border-radius:4px;overflow:hidden;position:relative;cursor:pointer}
+.gi-in{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:2rem;transition:transform .3s}
+.gi:hover .gi-in{transform:scale(1.06)}
+.gi-del{position:absolute;top:6px;right:6px;background:rgba(224,112,112,.85);border:none;color:#fff;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:.65rem;display:none;align-items:center;justify-content:center}
+.gi:hover .gi-del{display:flex}
+.gca{background:linear-gradient(145deg,#3B2212,#7A4A25)}.gcb{background:linear-gradient(145deg,#070503,#3B2212)}
+.gcc{background:linear-gradient(145deg,#7A4A25,#C07B3A)}.gcd{background:linear-gradient(145deg,#C07B3A,#D4A45A)}
+.gce{background:linear-gradient(145deg,#0F0A07,#3B2212)}.gcf{background:linear-gradient(145deg,#7A4A25,#070503)}
+.gcg{background:linear-gradient(145deg,#D4A45A,#C07B3A)}
+
+/* ── HOURS EDITOR ──────────────────────────── */
+.he-row{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px;margin-bottom:12px;align-items:end}
+@media(max-width:600px){.he-row{grid-template-columns:1fr;gap:8px}}
+
+/* ── CONTENT EDITOR ────────────────────────── */
+.content-preview{background:rgba(212,164,90,.04);border:1px solid var(--border2);border-radius:4px;padding:20px;margin-top:16px;font-size:.82rem;color:var(--muted);line-height:1.7}
+.cp-label{font-size:.58rem;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);opacity:.7;margin-bottom:8px}
+
+/* ── TESTIMONIALS ADMIN ────────────────────── */
+.testi-list{display:flex;flex-direction:column;gap:12px}
+.ti{display:flex;align-items:flex-start;gap:14px;padding:18px 20px;background:rgba(0,0,0,.2);border:1px solid var(--border2);border-radius:4px}
+.ti-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--fD);font-size:1rem;color:var(--cream);flex-shrink:0}
+.ti-info{flex:1}
+.ti-name{font-size:.88rem;color:var(--cream);font-weight:400}
+.ti-role{font-size:.7rem;color:var(--gold);opacity:.7;margin-top:2px}
+.ti-q{font-size:.78rem;color:var(--muted);opacity:.7;margin-top:8px;line-height:1.6;font-style:italic}
+
+/* ── TOAST ─────────────────────────────────── */
+#toast{position:fixed;bottom:24px;right:24px;background:rgba(7,5,3,.97);border:1px solid var(--border);border-radius:4px;padding:13px 20px;font-size:.8rem;color:var(--cream);z-index:999;backdrop-filter:blur(20px);transform:translateY(60px);opacity:0;transition:all .4s var(--ease2);max-width:280px;pointer-events:none}
+#toast.on{transform:translateY(0);opacity:1}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- ── LOGIN ─────────────────────────────────── -->
+<div id="loginScreen">
+  <div class="login-bg"></div>
+  <div class="login-lines"><div class="ll"></div><div class="ll"></div><div class="ll"></div></div>
+  <div class="login-card">
+    <p class="lc-logo">ONYX<span>.</span></p>
+    <span class="lc-sub">Admin Console</span>
+    <div class="lc-divider"></div>
+    <span class="lc-label">Email</span>
+    <input type="email" class="lc-input" id="le" placeholder="admin@onyx.com"/>
+    <span class="lc-label">Password</span>
+    <input type="password" class="lc-input" id="lp" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <button class="lc-btn" onclick="doLogin()"><span>Sign In →</span></button>
+    <p class="lc-err" id="lerr"></p>
+    <p class="lc-hint">Demo credentials: admin@onyx.com / admin123</p>
+    <a href="index.html" class="lc-site">← Back to ONYX website</a>
+  </div>
+</div>
+
+<!-- ── DASHBOARD ──────────────────────────────── -->
+<div id="dashboard">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <p class="sb-brand">ONYX<span>.</span></p>
+      <span class="sb-badge">Management Console</span>
+    </div>
+    <ul class="sb-nav">
+      <li class="sbn on" onclick="nav('overview',this)"><span class="sbn-icon">⊞</span>Overview</li>
+      <li class="sbn" onclick="nav('reservations',this)"><span class="sbn-icon">📅</span>Reservations</li>
+      <li class="sbn" onclick="nav('menu',this)"><span class="sbn-icon">🍽</span>Menu</li>
+      <li class="sbn" onclick="nav('gallery',this)"><span class="sbn-icon">🖼</span>Gallery</li>
+      <li class="sbn" onclick="nav('testimonials',this)"><span class="sbn-icon">💬</span>Testimonials</li>
+      <li class="sbn" onclick="nav('content',this)"><span class="sbn-icon">✏</span>Content</li>
+      <li class="sbn" onclick="nav('hours',this)"><span class="sbn-icon">🕐</span>Hours</li>
+    </ul>
+    <div class="sb-bottom">
+      <a href="index.html" class="sb-site" target="_blank">View Website ↗</a>
+      <button class="sb-out" onclick="doLogout()"><span>⬅</span> Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="main-inner">
+
+      <!-- OVERVIEW -->
+      <div class="page on" id="p-overview">
+        <div class="ph">
+          <div><h1 class="ph-title">Overview</h1><p class="ph-sub">Good morning — here's what's happening today.</p></div>
+          <a href="index.html" target="_blank" style="padding:10px 20px;background:var(--gold);color:var(--ink);font-size:.65rem;font-weight:500;letter-spacing:.15em;text-transform:uppercase;border:none;cursor:pointer;border-radius:2px;text-decoration:none;display:inline-block">View Site ↗</a>
+        </div>
+        <div class="stats-grid">
+          <div class="sc"><p class="sc-label">Active Reservations</p><p class="sc-val" id="s1">0</p><p class="sc-ch up">↑ +2 from yesterday</p></div>
+          <div class="sc"><p class="sc-label">Total Bookings</p><p class="sc-val" id="s2">0</p><p class="sc-ch up">↑ +12 this week</p></div>
+          <div class="sc"><p class="sc-label">Menu Items</p><p class="sc-val" id="s3">0</p><p class="sc-ch gold">Active</p></div>
+          <div class="sc"><p class="sc-label">Messages</p><p class="sc-val" id="s4">0</p><p class="sc-ch gold">Unread</p></div>
+        </div>
+        <div class="table-wrap">
+          <div class="tw-head"><p class="tw-title">Recent Reservations</p></div>
+          <div class="tscroll"><table><thead><tr><th>Guest</th><th>Date</th><th>Time</th><th>Guests</th><th>Status</th></tr></thead><tbody id="ot"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- RESERVATIONS -->
+      <div class="page" id="p-reservations">
+        <div class="ph"><div><h1 class="ph-title">Reservations</h1><p class="ph-sub">All incoming bookings</p></div></div>
+        <div class="table-wrap">
+          <div class="tscroll"><table><thead><tr><th>Guest</th><th>Email</th><th>Date</th><th>Time</th><th>Guests</th><th>Notes</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rt"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- MENU -->
+      <div class="page" id="p-menu">
+        <div class="ph"><div><h1 class="ph-title">Menu</h1><p class="ph-sub">Add, edit or remove menu items</p></div></div>
+        <div class="fs">
+          <p class="fs-title"><span>＋</span> Add New Item</p>
+          <div class="form-grid">
+            <div class="fg"><label>Item Name</label><input type="text" id="nN" placeholder="e.g. Flat White"/></div>
+            <div class="fg"><label>Price (£)</label><input type="number" id="nP" placeholder="4.50" step=".10" min="0"/></div>
+            <div class="fg"><label>Category</label>
+              <select id="nC"><option value="coffee">Coffee</option><option value="breakfast">Breakfast</option><option value="brunch">Brunch</option><option value="dessert">Dessert</option></select>
+            </div>
+            <div class="fg"><label>Emoji / Icon</label><input type="text" id="nE" placeholder="☕"/></div>
+            <div class="fg full"><label>Description</label><input type="text" id="nD" placeholder="Short description of the item…"/></div>
+          </div>
+          <button class="save-btn" onclick="addItem()">Add Item</button>
+        </div>
+        <div class="mlist" id="mlist"></div>
+      </div>
+
+      <!-- GALLERY -->
+      <div class="page" id="p-gallery">
+        <div class="ph"><div><h1 class="ph-title">Gallery</h1><p class="ph-sub">Manage visual content</p></div></div>
+        <div class="upload-zone" onclick="toast('Firebase Storage required for real uploads. Connect Firebase to enable image management.')">
+          <div class="uz-icon">📁</div>
+          <p class="uz-t">Click to upload images<br><small style="opacity:.5">PNG, JPG, WebP — up to 10MB each</small></p>
+        </div>
+        <div class="gal-grid" id="galGrid"></div>
+      </div>
+
+      <!-- TESTIMONIALS -->
+      <div class="page" id="p-testimonials">
+        <div class="ph"><div><h1 class="ph-title">Testimonials</h1><p class="ph-sub">Manage guest reviews</p></div></div>
+        <div class="fs">
+          <p class="fs-title"><span>＋</span> Add Testimonial</p>
+          <div class="form-grid">
+            <div class="fg"><label>Guest Name</label><input type="text" id="tn" placeholder="Alexandra B."/></div>
+            <div class="fg"><label>Role / Location</label><input type="text" id="tr" placeholder="Food Critic, London"/></div>
+            <div class="fg full"><label>Quote</label><textarea id="tq" placeholder="Their review in their own words…"></textarea></div>
+          </div>
+          <button class="save-btn" onclick="addTesti()">Add Testimonial</button>
+        </div>
+        <div class="testi-list" id="testiList"></div>
+      </div>
+
+      <!-- CONTENT -->
+      <div class="page" id="p-content">
+        <div class="ph"><div><h1 class="ph-title">Content</h1><p class="ph-sub">Edit website copy and contact info</p></div></div>
+        <div class="fs">
+          <p class="fs-title"><span>🏠</span> Hero Section</p>
+          <div class="fg"><label>Main Headline</label><input type="text" id="cH" value="The Art of Exceptional Coffee"/></div>
+          <div class="fg"><label>Italic / Accent Line</label><input type="text" id="cI" value="Refined."/></div>
+          <div class="fg"><label>Subtext Paragraph</label><textarea id="cS">A sanctuary for those who believe a great cup of coffee deserves the same reverence as a great work of art.</textarea></div>
+          <button class="save-btn" onclick="toast('✓ Hero content saved.')">Save Changes</button>
+        </div>
+        <div class="fs">
+          <p class="fs-title"><span>📍</span> Contact Information</p>
+          <div class="form-grid">
+            <div class="fg"><label>Address</label><input type="text" id="cA" value="24 Marylebone Lane, London, W1U 2PT"/></div>
+            <div class="fg"><label>Phone</label><input type="text" id="cPh" value="+44 (0)20 7123 4567"/></div>
+            <div class="fg"><label>Email</label><input type="email" id="cEm" value="hello@onyxcoffee.london"/></div>
+            <div class="fg"><label>Instagram Handle</label><input type="text" id="cIg" value="@onyxcoffee"/></div>
+          </div>
+          <button class="save-btn" onclick="toast('✓ Contact info saved.')">Save Changes</button>
+        </div>
+        <div class="fs">
+          <p class="fs-title"><span>📖</span> About Section</p>
+          <div class="fg"><label>Section Headline</label><input type="text" id="cAH" value="Coffee is not a commodity. It's a conversation."/></div>
+          <div class="fg"><label>Paragraph 1</label><textarea id="cAP1">ONYX began with a single belief — that the world deserves coffee made with genuine obsession. We travel to origin, we cup hundreds of samples, and we only bring home what makes us stop mid-sip and smile.</textarea></div>
+          <div class="fg"><label>Paragraph 2</label><textarea id="cAP2">Every detail here — the light, the music, the temperature of your cup — has been considered and reconsidered until it's right. Not for awards. Not for Instagram. For you.</textarea></div>
+          <button class="save-btn" onclick="toast('✓ About section saved.')">Save Changes</button>
+        </div>
+      </div>
+
+      <!-- HOURS -->
+      <div class="page" id="p-hours">
+        <div class="ph"><div><h1 class="ph-title">Opening Hours</h1><p class="ph-sub">Update your public-facing times</p></div></div>
+        <div class="fs">
+          <p class="fs-title"><span>🕐</span> Weekly Schedule</p>
+          <div id="heEditor"></div>
+          <button class="save-btn" onclick="saveHours()">Save Hours</button>
+        </div>
+      </div>
+
+    </div><!-- /main-inner -->
+  </div><!-- /main -->
+</div><!-- /dashboard -->
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────
+const DB={
+  reservations:[
+    {id:1,fn:'Emma',ln:'Clarke',em:'emma@email.com',dt:'2024-12-15',tm:'10:00 AM',gs:'2 Guests',nt:'Window seat please',st:'confirmed'},
+    {id:2,fn:'Oliver',ln:'Bennett',em:'oliver@email.com',dt:'2024-12-16',tm:'9:00 AM',gs:'4 Guests',nt:'Birthday brunch',st:'pending'},
+    {id:3,fn:'Sophie',ln:'Walsh',em:'sophie@email.com',dt:'2024-12-17',tm:'11:00 AM',gs:'2 Guests',nt:'',st:'confirmed'},
+    {id:4,fn:'Liam',ln:'Foster',em:'liam@email.com',dt:'2024-12-18',tm:'8:00 AM',gs:'1 Guest',nt:'Oat milk only',st:'pending'},
+    {id:5,fn:'Grace',ln:'Murphy',em:'grace@email.com',dt:'2024-12-19',tm:'2:00 PM',gs:'3 Guests',nt:'',st:'cancelled'},
+  ],
+  menu:[
+    {id:1,n:'ONYX Espresso',p:3.50,c:'coffee',e:'☕',d:'Double ristretto, Ethiopian Yirgacheffe. Bright, complex, unforgettable.'},
+    {id:2,n:'Flat White',p:4.50,c:'coffee',e:'🥛',d:'Micro-dosed ristretto, silky whole-milk foam.'},
+    {id:3,n:'Oat Cortado',p:5.00,c:'coffee',e:'🌾',d:'Equal parts ristretto and cold-creamed oat.'},
+    {id:4,n:'Cold Brew Tonic',p:5.80,c:'coffee',e:'🧊',d:'18-hour steep over Fever-Tree tonic, orange bitters.'},
+    {id:5,n:'Matcha Ceremony',p:6.20,c:'coffee',e:'🍵',d:'Ceremonial-grade Uji matcha, oat milk, raw honey.'},
+    {id:6,n:'Avocado Toast',p:15.50,c:'breakfast',e:'🥑',d:'Sourdough, whipped ricotta, smashed avo, chilli oil, poached egg.'},
+    {id:7,n:'Granola Bowl',p:12.50,c:'breakfast',e:'🫐',d:'House-toasted granola, seasonal compote, Greek yoghurt.'},
+    {id:8,n:'Shakshuka',p:17.00,c:'brunch',e:'🍳',d:'Spiced vine tomato, two baked eggs, harissa, sourdough.'},
+    {id:9,n:'Ricotta Hotcakes',p:19.50,c:'brunch',e:'🥞',d:'Fluffy ricotta stacks, honeycomb butter, berry compote.'},
+    {id:10,n:'Eggs Benedict',p:17.00,c:'brunch',e:'🫙',d:'English muffin, confit salmon, hollandaise.'},
+    {id:11,n:'Chocolate Fondant',p:10.50,c:'dessert',e:'🍫',d:'Warm dark chocolate centre (70%), vanilla ice cream.'},
+    {id:12,n:'Banana Walnut Loaf',p:6.50,c:'dessert',e:'🍞',d:'Warm slice, salted caramel, clotted cream.'},
+  ],
+  gallery:[
+    {id:1,e:'☕',c:'gcc'},{id:2,e:'🥐',c:'gca'},{id:3,e:'🏺',c:'gcb'},
+    {id:4,e:'🌿',c:'gcd'},{id:5,e:'🫘',c:'gce'},{id:6,e:'🍳',c:'gcf'},
+    {id:7,e:'🕯',c:'gcg'},{id:8,e:'🥞',c:'gca'},{id:9,e:'🧊',c:'gcb'},
+  ],
+  testimonials:[
+    {id:1,n:'Alexandra B.',r:'Food Critic, London',q:'ONYX has completely ruined every other café for me.',col:'#3D2B1F',i:'A'},
+    {id:2,n:'Marcus T.',r:'Architect, Sydney',q:'Two years coming here. It\'s part of my ritual now.',col:'#6B4226',i:'M'},
+    {id:3,n:'Priya K.',r:'Creative Director, NYC',q:'Found ONYX on my last London trip. Went back four times.',col:'#C07B3A',i:'P'},
+    {id:4,n:'James O.',r:'Author & Broadcaster',q:'I write better here than anywhere. ONYX has solved the café-as-workspace problem.',col:'#7A4A25',i:'J'},
+  ],
+  hours:[
+    {d:'Monday – Friday',o:'7:00 AM',c:'9:00 PM'},{d:'Saturday',o:'8:00 AM',c:'9:30 PM'},
+    {d:'Sunday',o:'9:00 AM',c:'7:30 PM'},{d:'Bank Holidays',o:'10:00 AM',c:'6:00 PM'},
+  ],
+  nid:13,ntid:5
+};
+
+// ─── AUTH ──────────────────────────────────────────────────
+const CREDS={email:'owner@yourcafe.com',pass:'YourStrongPassword2024!'};
+function doLogin(){
+  const e=document.getElementById('le').value.trim();
+  const p=document.getElementById('lp').value;
+  if(e===CREDS.email&&p===CREDS.pass){
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('dashboard').classList.add('open');
+    renderAll();
+  } else {
+    document.getElementById('lerr').textContent='Incorrect credentials. Try admin@onyx.com / admin123';
+  }
+}
+function doLogout(){
+  document.getElementById('dashboard').classList.remove('open');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('le').value='';
+  document.getElementById('lp').value='';
+  document.getElementById('lerr').textContent='';
+}
+document.getElementById('lp').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+// ─── NAV ──────────────────────────────────────────────────
+function nav(id,el){
+  document.querySelectorAll('.sbn').forEach(n=>n.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('p-'+id).classList.add('on');
+  if(id==='menu')renderMenu();
+  if(id==='gallery')renderGal();
+  if(id==='hours')renderHoursEditor();
+  if(id==='testimonials')renderTestis();
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+function toast(m,d=3500){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),d);}
+
+// ─── RENDER ALL ───────────────────────────────────────────
+function renderAll(){renderOverview();renderMenu();renderGal();renderTestis();renderHoursEditor();updStats();}
+
+// ─── STATS ────────────────────────────────────────────────
+function updStats(){
+  document.getElementById('s1').textContent=DB.reservations.filter(r=>r.st!=='cancelled').length;
+  document.getElementById('s2').textContent=DB.reservations.length;
+  document.getElementById('s3').textContent=DB.menu.length;
+  document.getElementById('s4').textContent=0;
+}
+
+// ─── OVERVIEW ─────────────────────────────────────────────
+function renderOverview(){
+  const sb=s=>`<span class="sb-badge-s ${s==='pending'?'sp':s==='confirmed'?'sc2':'sx'}">${s}</span>`;
+  document.getElementById('ot').innerHTML=DB.reservations.slice(0,6).map(r=>`
+    <tr>
+      <td style="color:var(--cream);font-weight:400">${r.fn} ${r.ln}</td>
+      <td>${r.dt}</td><td>${r.tm}</td><td>${r.gs}</td>
+      <td>${sb(r.st)}</td>
+    </tr>`).join('');
+  updStats();
+}
+
+// ─── RESERVATIONS ─────────────────────────────────────────
+function renderReso(){
+  const sb=s=>`<span class="sb-badge-s ${s==='pending'?'sp':s==='confirmed'?'sc2':'sx'}">${s}</span>`;
+  document.getElementById('rt').innerHTML=DB.reservations.map(r=>`
+    <tr>
+      <td style="color:var(--cream);font-weight:400">${r.fn} ${r.ln}</td>
+      <td>${r.em}</td><td>${r.dt}</td><td>${r.tm}</td><td>${r.gs}</td>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis">${r.nt||'—'}</td>
+      <td>${sb(r.st)}</td>
+      <td><div style="display:flex;gap:6px">
+        <button class="ab ac" onclick="setRst(${r.id},'confirmed')">✓ Confirm</button>
+        <button class="ab ax" onclick="setRst(${r.id},'cancelled')">✕ Cancel</button>
+      </div></td>
+    </tr>`).join('');
+}
+function setRst(id,st){
+  const r=DB.reservations.find(r=>r.id===id);
+  if(r){r.st=st;renderReso();renderOverview();toast(`Reservation marked as ${st}.`);}
+}
+
+// ─── MENU ─────────────────────────────────────────────────
+function renderMenu(){
+  document.getElementById('mlist').innerHTML=DB.menu.map(it=>`
+    <div class="mi">
+      <span class="mi-icon">${it.e}</span>
+      <div class="mi-info"><p class="mi-name">${it.n}</p><p class="mi-cat">${it.c}</p></div>
+      <span class="mi-price">£${it.p.toFixed(2)}</span>
+      <button class="ab ad" onclick="delItem(${it.id})">Delete</button>
+    </div>`).join('');
+}
+function addItem(){
+  const n=document.getElementById('nN').value.trim();
+  const p=parseFloat(document.getElementById('nP').value);
+  const c=document.getElementById('nC').value;
+  const e=document.getElementById('nE').value.trim()||'🍽';
+  const d=document.getElementById('nD').value.trim();
+  if(!n||isNaN(p)){toast('Please fill in name and price.');return;}
+  DB.menu.push({id:DB.nid++,n,p,c,e,d});
+  ['nN','nP','nE','nD'].forEach(id=>document.getElementById(id).value='');
+  renderMenu();updStats();
+  toast(`✓ "${n}" added to menu.`);
+}
+function delItem(id){
+  if(!confirm('Remove this item from the menu?'))return;
+  DB.menu=DB.menu.filter(i=>i.id!==id);
+  renderMenu();updStats();
+  toast('Item removed.');
+}
+
+// ─── GALLERY ──────────────────────────────────────────────
+function renderGal(){
+  document.getElementById('galGrid').innerHTML=DB.gallery.map(g=>`
+    <div class="gi">
+      <div class="gi-in ${g.c}">${g.e}</div>
+      <button class="gi-del" onclick="delGal(${g.id})">✕</button>
+    </div>`).join('');
+}
+function delGal(id){
+  if(!confirm('Remove this image?'))return;
+  DB.gallery=DB.gallery.filter(g=>g.id!==id);
+  renderGal();toast('Image removed.');
+}
+
+// ─── TESTIMONIALS ─────────────────────────────────────────
+function renderTestis(){
+  const colors=['#3D2B1F','#6B4226','#C07B3A','#7A4A25'];
+  document.getElementById('testiList').innerHTML=DB.testimonials.map((t,i)=>`
+    <div class="ti">
+      <div class="ti-avatar" style="background:${colors[i%4]}">${t.i}</div>
+      <div class="ti-info">
+        <p class="ti-name">${t.n}</p>
+        <p class="ti-role">${t.r}</p>
+        <p class="ti-q">"${t.q}"</p>
+      </div>
+      <button class="ab ad" style="flex-shrink:0" onclick="delTesti(${t.id})">Delete</button>
+    </div>`).join('');
+}
+function addTesti(){
+  const n=document.getElementById('tn').value.trim();
+  const r=document.getElementById('tr').value.trim();
+  const q=document.getElementById('tq').value.trim();
+  if(!n||!q){toast('Name and quote are required.');return;}
+  DB.testimonials.push({id:DB.ntid++,n,r,q,col:'#3D2B1F',i:n.charAt(0).toUpperCase()});
+  ['tn','tr','tq'].forEach(id=>document.getElementById(id).value='');
+  renderTestis();toast(`✓ Testimonial from ${n} added.`);
+}
+function delTesti(id){
+  if(!confirm('Remove this testimonial?'))return;
+  DB.testimonials=DB.testimonials.filter(t=>t.id!==id);
+  renderTestis();toast('Testimonial removed.');
+}
+
+// ─── HOURS ────────────────────────────────────────────────
+function renderHoursEditor(){
+  document.getElementById('heEditor').innerHTML=DB.hours.map((h,i)=>`
+    <div class="he-row">
+      <div class="fg"><label>Day</label><input type="text" value="${h.d}" onchange="DB.hours[${i}].d=this.value"/></div>
+      <div class="fg"><label>Opens</label><input type="text" value="${h.o}" onchange="DB.hours[${i}].o=this.value"/></div>
+      <div class="fg"><label>Closes</label><input type="text" value="${h.c}" onchange="DB.hours[${i}].c=this.value"/></div>
+    </div>`).join('');
+}
+function saveHours(){toast('✓ Opening hours updated and saved.');}
+
+// ─── INIT RESERVATIONS TAB ────────────────────────────────
+document.querySelector('.sbn[onclick*="reservations"]').addEventListener('click',()=>setTimeout(renderReso,50));
+</script>
+</body>
+</html>
